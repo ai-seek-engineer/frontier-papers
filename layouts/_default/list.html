@@ -1,49 +1,102 @@
-{{ define "title" }}{{ cond (eq .Section "daily") "Daily" (cond (eq .Section "weekly") "Weekly" (cond (eq .Section "research") "Deep Research" .Title)) }} · {{ site.Title }}{{ end }}
+{{ define "title" }}{{ cond (eq .Section "weekly") "Weekly" (cond (eq .Section "research") "Deep Research" .Title) }} · {{ site.Title }}{{ end }}
 
 {{ define "main" }}
-  {{ $sectionTitle := cond (eq .Section "daily") "Daily" (cond (eq .Section "weekly") "Weekly" (cond (eq .Section "research") "Deep Research" .Title)) }}
-  {{ $entryName := cond (eq .Section "research") "note" "digest" }}
-  {{ $pages := sort .RegularPages "File.BaseFileName" "desc" }}
-  {{ $paginator := .Paginate $pages 50 }}
+  {{- $sectionTitle := cond (eq .Section "weekly") "Weekly" (cond (eq .Section "research") "Deep Research" .Title) -}}
+  {{- $isResearch := eq .Section "research" -}}
+  {{- $pages := sort .RegularPages "File.BaseFileName" "desc" -}}
+  {{- $paginator := .Paginate $pages 50 -}}
 
-  <header class="page-head">
-    <h1>{{ $sectionTitle }}</h1>
-    <p class="muted">
-      {{ len $pages }} {{ $entryName }}{{ if ne (len $pages) 1 }}s{{ end }}
-      {{ if gt $paginator.TotalPages 1 }} · page {{ $paginator.PageNumber }} of {{ $paginator.TotalPages }}{{ end }}
-    </p>
-  </header>
+  <section class="hero" style="margin-bottom: 22px;">
+    <div class="hero-copy">
+      <span class="pill">{{ len $pages }} {{ cond $isResearch "篇调研" "期周报" }}</span>
+      <h1>{{ $sectionTitle }}</h1>
+      <p>
+        {{- if $isResearch -}}
+          LLM 推理架构、分布式系统与 Agent 基础设施专题深度调研报告。
+        {{- else -}}
+          每周六自动更新，聚焦 AI Infra（含推理优化）与 Agent 工程的高信噪比论文精读。
+        {{- end -}}
+      </p>
+    </div>
+    <div class="hero-actions">
+      {{- with .OutputFormats.Get "RSS" }}
+        <a class="btn btn-rss" href="{{ .RelPermalink }}">订阅 {{ $sectionTitle }} RSS</a>
+      {{- end }}
+    </div>
+  </section>
 
   {{ if $pages }}
-    <ol class="digest-list">
-      {{ range $paginator.Pages }}
-        <li>
-          <a href="{{ .RelPermalink }}">
-            <span class="digest-title">{{ partial "digest-title.html" . }}</span>
-            <span class="digest-date">{{ partial "digest-date.html" . }}</span>
-          </a>
-        </li>
-      {{ end }}
-    </ol>
+    <div class="filter-bar">
+      <input
+        id="list-filter"
+        class="filter-input"
+        type="search"
+        placeholder="{{ cond $isResearch "按标题关键词快速筛选..." "按日期筛选（例如 2026-11）..." }}"
+        aria-label="筛选列表"
+      >
+      <span class="muted" id="list-filter-count" style="font-size: 0.88rem;">
+        显示 {{ len $paginator.Pages }} / {{ len $pages }}
+      </span>
+    </div>
+
+    <div class="list-card">
+      <ol class="digest-list" id="section-digest-list">
+        {{ range $paginator.Pages }}
+          {{- $label := cond $isResearch (partial "digest-date.html" .) (partial "digest-title.html" .) -}}
+          <li data-search="{{ lower $label }}">
+            <a href="{{ .RelPermalink }}">
+              <span class="digest-title">{{ $label }}</span>
+              <span class="digest-meta">
+                {{- if not $isResearch }}<span>{{ partial "digest-date.html" . }}</span><span>·</span>{{ end -}}
+                <span>{{ .ReadingTime }} min</span>
+              </span>
+            </a>
+          </li>
+        {{ end }}
+      </ol>
+    </div>
 
     {{ if gt $paginator.TotalPages 1 }}
       <nav class="pagination" aria-label="{{ $sectionTitle }} pagination">
         {{ if $paginator.HasPrev }}
-          <a href="{{ $paginator.Prev.URL }}">Previous</a>
+          <a class="btn" href="{{ $paginator.Prev.URL }}">&larr; 上一页</a>
         {{ else }}
-          <span class="disabled">Previous</span>
+          <span class="btn disabled">&larr; 上一页</span>
         {{ end }}
 
-        <span class="muted">Page {{ $paginator.PageNumber }} / {{ $paginator.TotalPages }}</span>
+        <span class="muted">第 {{ $paginator.PageNumber }} / {{ $paginator.TotalPages }} 页</span>
 
         {{ if $paginator.HasNext }}
-          <a href="{{ $paginator.Next.URL }}">Next</a>
+          <a class="btn" href="{{ $paginator.Next.URL }}">下一页 &rarr;</a>
         {{ else }}
-          <span class="disabled">Next</span>
+          <span class="btn disabled">下一页 &rarr;</span>
         {{ end }}
       </nav>
     {{ end }}
+
+    <script>
+      (function () {
+        var input = document.getElementById("list-filter");
+        var list = document.getElementById("section-digest-list");
+        var counter = document.getElementById("list-filter-count");
+        if (!input || !list || !counter) return;
+        var items = Array.prototype.slice.call(list.querySelectorAll("li"));
+        var total = items.length;
+        input.addEventListener("input", function () {
+          var q = input.value.trim().toLowerCase();
+          var visible = 0;
+          items.forEach(function (li) {
+            var match = !q || (li.getAttribute("data-search") || "").indexOf(q) !== -1;
+            li.style.display = match ? "" : "none";
+            if (match) visible += 1;
+          });
+          counter.textContent = "显示 " + visible + " / " + total;
+        });
+      })();
+    </script>
   {{ else }}
-    <p class="empty">No {{ lower $sectionTitle }} {{ $entryName }}s yet.</p>
+    <div class="list-card">
+      <p class="empty">暂无内容。</p>
+    </div>
   {{ end }}
 {{ end }}

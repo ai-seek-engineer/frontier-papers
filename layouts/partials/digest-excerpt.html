@@ -1,0 +1,3 @@
+{{- /* Extract a clean plain-text preview snippet from raw/rendered content without headings or metadata boilerplate */ -}}
+{{- $plain := .Plain | replaceRE `(?m)^Weekly AI Paper Digest\s*` "" | replaceRE `时间窗口：[^\n]+` "" | replaceRE `视角：[^\n]+` "" | replaceRE `\s+` " " | strings.TrimSpace -}}
+{{- $plain | truncate 160 -}}

@@ -1,67 +1,112 @@
 {{ define "title" }}{{ site.Title }}{{ end }}
 
 {{ define "main" }}
-  <header class="page-head">
-    <h1>{{ site.Title }}</h1>
-    <p class="muted">AI paper digests for fast internal reading.</p>
-  </header>
+  {{- $weeklySection := site.GetPage "section" "weekly" -}}
+  {{- $researchSection := site.GetPage "section" "research" -}}
+  {{- $weekly := sort (where site.RegularPages "Section" "weekly") "File.BaseFileName" "desc" -}}
+  {{- $research := sort (where site.RegularPages "Section" "research") "File.BaseFileName" "desc" -}}
 
-  {{ $daily := sort (where site.RegularPages "Section" "daily") "File.BaseFileName" "desc" }}
-  {{ $weekly := sort (where site.RegularPages "Section" "weekly") "File.BaseFileName" "desc" }}
-  {{ $research := sort (where site.RegularPages "Section" "research") "File.BaseFileName" "desc" }}
+  <section class="hero">
+    <div class="hero-copy">
+      <span class="pill">AI Infra &amp; Agent Engineering</span>
+      <h1>{{ site.Title }}</h1>
+      <p>{{ site.Params.description | default "每周前沿论文精读与深度技术调研。" }}</p>
+    </div>
+    <div class="hero-actions">
+      {{- with first 1 $weekly }}
+        {{- range . }}
+          <a class="btn btn-primary" href="{{ .RelPermalink }}">阅读最新周报 ({{ partial "digest-date.html" . }})</a>
+        {{- end }}
+      {{- end }}
+      {{- with $weeklySection }}
+        {{- with .OutputFormats.Get "RSS" }}
+          <a class="btn btn-rss" href="{{ .RelPermalink }}">订阅 Weekly RSS</a>
+        {{- end }}
+      {{- end }}
+    </div>
+  </section>
+
+  {{- with first 1 $weekly }}
+    {{- range . }}
+      <section class="spotlight-card" aria-label="Latest Weekly Digest">
+        <div class="spotlight-top">
+          <span class="pill">LATEST WEEKLY</span>
+          <span class="meta">{{ partial "digest-date.html" . }} · 约 {{ .ReadingTime }} 分钟阅读</span>
+        </div>
+        <h2 class="spotlight-title"><a href="{{ .RelPermalink }}">{{ partial "digest-title.html" . }}</a></h2>
+        <p class="spotlight-excerpt">{{ partial "digest-excerpt.html" . }}</p>
+        <div class="spotlight-foot">
+          <a href="{{ .RelPermalink }}" style="font-weight: 650;">阅读本期完整周报 &rarr;</a>
+          {{- with $weeklySection }}
+            <a href="{{ .RelPermalink }}" class="muted" style="font-size: 0.88rem;">查看全部 {{ len $weekly }} 期周报</a>
+          {{- end }}
+        </div>
+      </section>
+    {{- end }}
+  {{- end }}
 
   <div class="layout-grid">
-    <section class="section-panel" aria-labelledby="latest-daily">
-      <h2 id="latest-daily">Latest Daily</h2>
-      {{ if $daily }}
-        <ol class="digest-list">
-          {{ range first 10 $daily }}
-            <li>
-              <a href="{{ .RelPermalink }}">
-                <span class="digest-title">{{ partial "digest-title.html" . }}</span>
-                <span class="digest-date">{{ partial "digest-date.html" . }}</span>
-              </a>
-            </li>
-          {{ end }}
-        </ol>
-      {{ else }}
-        <p class="empty">No daily digests yet.</p>
-      {{ end }}
-    </section>
+    <section class="card-panel" aria-labelledby="latest-weekly">
+      <div class="panel-head">
+        <div class="panel-head-left">
+          <h2 id="latest-weekly">Weekly Digests</h2>
+          <span class="pill pill-neutral">{{ len $weekly }}</span>
+        </div>
+        <div class="panel-head-actions">
+          {{- with $weeklySection }}
+            {{- with .OutputFormats.Get "RSS" }}
+              <a href="{{ .RelPermalink }}" class="pill pill-rss" title="Weekly RSS">RSS</a>
+            {{- end }}
+            <a href="{{ .RelPermalink }}">全部 &rarr;</a>
+          {{- end }}
+        </div>
+      </div>
 
-    <section class="section-panel" aria-labelledby="latest-weekly">
-      <h2 id="latest-weekly">Latest Weekly</h2>
       {{ if $weekly }}
         <ol class="digest-list">
-          {{ range first 10 $weekly }}
+          {{ range first 12 $weekly }}
             <li>
               <a href="{{ .RelPermalink }}">
                 <span class="digest-title">{{ partial "digest-title.html" . }}</span>
-                <span class="digest-date">{{ partial "digest-date.html" . }}</span>
+                <span class="digest-meta">{{ partial "digest-date.html" . }}</span>
               </a>
             </li>
           {{ end }}
         </ol>
       {{ else }}
-        <p class="empty">No weekly digests yet.</p>
+        <p class="empty">暂无周报。</p>
       {{ end }}
     </section>
 
-    <section class="section-panel" aria-labelledby="latest-research">
-      <h2 id="latest-research">Latest Deep Research</h2>
+    <section class="card-panel" aria-labelledby="latest-research">
+      <div class="panel-head">
+        <div class="panel-head-left">
+          <h2 id="latest-research">Deep Research</h2>
+          <span class="pill pill-neutral">{{ len $research }}</span>
+        </div>
+        <div class="panel-head-actions">
+          {{- with $researchSection }}
+            {{- with .OutputFormats.Get "RSS" }}
+              <a href="{{ .RelPermalink }}" class="pill pill-rss" title="Deep Research RSS">RSS</a>
+            {{- end }}
+            <a href="{{ .RelPermalink }}">全部 &rarr;</a>
+          {{- end }}
+        </div>
+      </div>
+
       {{ if $research }}
         <ol class="digest-list">
-          {{ range first 10 $research }}
+          {{ range first 12 $research }}
             <li>
               <a href="{{ .RelPermalink }}">
-                <span class="digest-title">{{ partial "digest-title.html" . }}</span>
-                <span class="digest-date">{{ partial "digest-date.html" . }}</span>
+                <span class="digest-title">{{ partial "digest-date.html" . }}</span>
+                <span class="digest-meta">{{ .ReadingTime }} min</span>
               </a>
             </li>
           {{ end }}
         </ol>
       {{ else }}
-        <p class="empty">No deep research notes yet.</p>
+        <p class="empty">暂无深度调研报告。</p>
       {{ end }}
     </section>
   </div>

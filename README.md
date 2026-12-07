@@ -25,12 +25,11 @@ bash scripts/hugo-with-math.sh --minify
 
 The generated files are written to `public/`.
 
-## Add A Digest
+## Content Sections
 
 Create a Markdown file in one of these directories:
 
 ```text
-content/daily/
 content/weekly/
 content/research/
 ```
@@ -41,13 +40,12 @@ Use the filename format:
 YYYY-MM-DD.md
 ```
 
-For miscellaneous deep research notes under `content/research/`, descriptive filenames such as `agent-memory-systems.md` are also fine.
+For deep research notes under `content/research/`, descriptive filenames such as `agent-memory-systems.md` are also fine.
 
 Examples:
 
 ```text
-content/daily/2026-05-06.md
-content/weekly/2026-05-03.md
+content/weekly/2026-12-05.md
 content/research/agent-memory-systems.md
 ```
 
@@ -56,12 +54,21 @@ Paste the digest body directly into the file. Do not add frontmatter.
 Article titles are generated automatically from the folder and filename:
 
 ```text
-Daily · 2026-05-06
-Weekly · 2026-05-03
+Weekly · 2026-12-05
 Deep Research · agent-memory-systems
 ```
 
-The home page shows the latest 10 daily, weekly, and deep research entries. Section list pages such as `/daily/`, `/weekly/`, and `/research/` are paginated automatically when there are more than 50 entries.
+## RSS Feeds
+
+RSS 2.0 feeds (with full HTML `<content:encoded>` and filename-derived `pubDate`) are generated automatically:
+
+- All content: `/index.xml`
+- Weekly only: `/weekly/index.xml`
+- Deep Research only: `/research/index.xml`
+
+## Automated Weekly Workflow
+
+See `tools/weekly_digest/README.md` for running or scheduling the automated weekly AI Infra & Agent Engineering paper digest pipeline.
 
 Markdown supports fenced code blocks, Mermaid diagrams, and TeX math in the published Hugo site:
 
@@ -93,7 +100,7 @@ Settings -> Pages -> Build and deployment -> Source: GitHub Actions
 After that, the normal maintenance flow is:
 
 ```text
-1. Add a Markdown file under content/daily, content/weekly, or content/research.
+1. Add a Markdown file under content/weekly or content/research (or run tools/weekly_digest/run.py --push).
 2. Commit and push to main.
 3. GitHub Actions publishes the updated site.
 ```

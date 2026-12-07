@@ -4,6 +4,9 @@ title = "Frontier Papers"
 
 disableKinds = ["taxonomy", "term"]
 
+[params]
+  description = "AI Infra（含推理优化）与 Agent 工程每周前沿论文精读与深度技术调研。"
+
 [markup]
   [markup.highlight]
     noClasses = true
@@ -19,6 +22,6 @@ disableKinds = ["taxonomy", "term"]
       unsafe = true
 
 [outputs]
-  home = ["HTML"]
-  section = ["HTML"]
+  home = ["HTML", "RSS"]
+  section = ["HTML", "RSS"]
   page = ["HTML"]

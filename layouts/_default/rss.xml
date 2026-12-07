@@ -1,0 +1,59 @@
+{{- printf "<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\"?>" | safeHTML }}
+{{- $pctx := . -}}
+{{- if .IsHome }}{{ $pctx = site }}{{ end -}}
+{{- $weekly := sort (where $pctx.RegularPages "Section" "weekly") "File.BaseFileName" "desc" -}}
+{{- $research := sort (where $pctx.RegularPages "Section" "research") "File.BaseFileName" "asc" -}}
+{{- $pages := slice -}}
+{{- if eq .Section "weekly" -}}
+  {{- $pages = first 30 $weekly -}}
+{{- else if eq .Section "research" -}}
+  {{- $pages = $research -}}
+{{- else -}}
+  {{- $pages = (first 25 $weekly) | append $research -}}
+{{- end -}}
+{{- $feedTitle := site.Title -}}
+{{- if eq .Section "weekly" -}}
+  {{- $feedTitle = printf "Weekly · %s" site.Title -}}
+{{- else if eq .Section "research" -}}
+  {{- $feedTitle = printf "Deep Research · %s" site.Title -}}
+{{- end -}}
+{{- $latestPub := now -}}
+{{- if gt (len $weekly) 0 -}}
+  {{- $firstWeekly := index $weekly 0 -}}
+  {{- $fname := $firstWeekly.File.BaseFileName -}}
+  {{- if findRE `^\d{4}-\d{2}-\d{2}$` $fname -}}
+    {{- $latestPub = time.AsTime (printf "%sT05:00:00+08:00" $fname) -}}
+  {{- end -}}
+{{- end -}}
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+  <channel>
+    <title>{{ $feedTitle }}</title>
+    <link>{{ .Permalink }}</link>
+    <description>{{ site.Params.description | default "AI Infra & Agent Engineering Weekly Paper Digests and Deep Research" }}</description>
+    <language>{{ site.LanguageCode | default "zh-CN" }}</language>
+    <lastBuildDate>{{ $latestPub.Format "Mon, 02 Jan 2006 15:04:05 -0700" }}</lastBuildDate>
+    {{- with .OutputFormats.Get "RSS" }}
+    <atom:link href="{{ .Permalink }}" rel="self" type="{{ .MediaType }}" />
+    {{- end }}
+    {{- range $pages }}
+    {{- $itemTitle := partial "digest-title.html" . -}}
+    {{- $fname := .File.BaseFileName -}}
+    {{- $hasDate := findRE `^\d{4}-\d{2}-\d{2}$` $fname -}}
+    {{- $cleanDesc := partial "digest-excerpt.html" . | replaceRE "\x1b\\[[0-9;?<>]*[ -/]*[@-~]" "" | replaceRE "[\x00-\x08\x0b\x0c\x0e-\x1f]" "" -}}
+    {{- $safeContent := .Content | replaceRE "\x1b\\[[0-9;?<>]*[ -/]*[@-~]" "" | replaceRE "[\x00-\x08\x0b\x0c\x0e-\x1f]" "" -}}
+    {{- $safeContent = replace $safeContent "]]>" "]]]]><![CDATA[>" -}}
+    <item>
+      <title>{{ $itemTitle }}</title>
+      <link>{{ .Permalink }}</link>
+      <guid isPermaLink="true">{{ .Permalink }}</guid>
+      <category>{{ cond (eq .Section "weekly") "Weekly" "Deep Research" }}</category>
+      {{- if $hasDate }}
+      {{- $pub := time.AsTime (printf "%sT05:00:00+08:00" $fname) }}
+      <pubDate>{{ $pub.Format "Mon, 02 Jan 2006 15:04:05 -0700" }}</pubDate>
+      {{- end }}
+      <description>{{ $cleanDesc }}</description>
+      <content:encoded>{{ printf "<![CDATA[%s]]>" $safeContent | safeHTML }}</content:encoded>
+    </item>
+    {{- end }}
+  </channel>
+</rss>
