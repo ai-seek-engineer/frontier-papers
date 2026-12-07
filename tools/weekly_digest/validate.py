@@ -128,6 +128,9 @@ def validate_markdown(
             allowed_urls.add(str(gh).rstrip("/"))
         if item.get("code_url"):
             allowed_urls.add(str(item["code_url"]).rstrip("/"))
+        # Also allow URLs that appear verbatim in the fetched full-text dossier
+        for body_url in re.findall(r"https?://[^\s<>)\"']+", item.get("extracted_text") or ""):
+            allowed_urls.add(body_url.rstrip(".,;:)]}'\"/"))
 
     cited_arxiv_ids = sorted(set(ARXIV_ID_RE.findall(text)))
     cited_urls = sorted(set(u.rstrip("/") for u in MD_LINK_RE.findall(text)))
